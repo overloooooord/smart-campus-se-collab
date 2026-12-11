@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Campus Collab · Room B-304</title>
+  <style>
+    :root { --bg:#07080b; --card:#10131c; --border:#252a38; --text:#f3f5f8; --muted:#9aa3b2; --accent:#ff2a4a; --ok:#16a34a; --err:#dc2626; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); padding:24px; }
+    main { max-width:680px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:24px; }
+    .tag { display:inline-block; font-size:12px; color:#ffb3bf; border:1px solid #591c27; background:#230c12; padding:3px 10px; border-radius:99px; margin-bottom:10px; }
+    h1 { margin:0 0 8px; font-size:24px; }
+    .sub { color:var(--muted); font-size:14px; margin-bottom:18px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+    @media (max-width:600px) { .grid { grid-template-columns:1fr; } }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+    input[type="time"], input[type="number"] { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#0b0d13; color:var(--text); font-size:15px; }
+    button { width:100%; padding:12px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-weight:700; font-size:15px; cursor:pointer; }
+    .status { margin-top:16px; padding:12px 14px; border-radius:8px; font-weight:600; font-size:14px; border:1px solid var(--border); background:#0b0d13; }
+    .status.ok { background:#092917; border-color:#15803d; color:#bbf7d0; }
+    .status.err { background:#2b0d12; border-color:#b91c1c; color:#fecaca; }
+    table { width:100%; border-collapse:collapse; margin-top:18px; font-size:13px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="tag">Practice #13 · GitHub Collaboration Repository</span>
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="sub">Room B-304 · Fixed clock: 09:00 (540 min) · Existing fixtures preserved without mutation.</p>
+    <div class="grid">
+      <div>
+        <label for="start">Start Time (after 09:00)</label>
+        <input id="start" type="time" value="11:00" />
+      </div>
+      <div>
+        <label for="duration">Duration (minutes)</label>
+        <input id="duration" type="number" value="121" />
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-weight:400;">
+      <input id="blocked" type="checkbox" /> Mark Room B-304 as blocked
+    </label>
+    <button id="checkBtn" type="button">Check Availability</button>
+    <div id="result" class="status">Ready to validate interval.</div>
+    <table>
+      <thead><tr><th>Window</th><th>Minutes</th><th>Event</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </main>
+  <script>
+    const BOOKINGS = [
+      { start: 600, end: 660, title: 'SE Team Standup' },
+      { start: 840, end: 930, title: 'Algorithms Study Group' }
+    ];
+    document.getElementById('tbody').innerHTML = BOOKINGS.map(b =>
+      `<tr><td>${String(Math.floor(b.start/60)).padStart(2,'0')}:00–${String(Math.floor(b.end/60)).padStart(2,'0')}:${String(b.end%60).padStart(2,'0')}</td><td>${b.start}-${b.end}</td><td>${b.title}</td></tr>`
+    ).join('');
+    function run() {
+      const val = document.getElementById('start').value;
+      const dur = Number(document.getElementById('duration').value);
+      const blocked = document.getElementById('blocked').checked;
+      const box = document.getElementById('result');
+      const [h, m] = val.split(':').map(Number);
+      const start = h * 60 + m;
+      const end = start + dur;
+      if (!Number.isInteger(start) || !Number.isInteger(dur) || dur <= 0 || end > 1440) {
+        box.className = 'status err';
+        box.textContent = 'Invalid interval bounds.';
+        return;
+      }
+      if (start <= 540) {
+        box.className = 'status err';
+        box.textContent = 'Start time must be after current time.';
+        return;
+      }
+      if (dur > 120) {
+        box.className = 'status err';
+        box.textContent = 'Unavailable: Invalid slot.';
+        return;
+      }
+      if (blocked) {
+        box.className = 'status err';
+        box.textContent = 'Unavailable: Room B-304 is blocked.';
+        return;
+      }
+      for (const b of BOOKINGS) {
+        if (start < b.end && end > b.start) {
+          box.className = 'status err';
+          box.textContent = `Unavailable: Overlaps existing booking (${b.start}-${b.end}).`;
+          return;
+        }
+      }
+      box.className = 'status ok';
+      box.textContent = 'Available: Room B-304 is free.';
+    }
+    document.getElementById('checkBtn').addEventListener('click', run);
+  </script>
+</body>
+</html>
