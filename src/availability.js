@@ -34,11 +34,20 @@ export function checkAvailability({ start, end, now = 540, blocked = false, book
   if (blocked) {
     return { available: false, reasonCode: 'ROOM_BLOCKED', message: 'Unavailable: Room B-304 is blocked.' };
   }
-  const safeBookings = bookings.map(b => ({ ...b })).sort((a, b) => a.start - b.start);
-  for (const b of safeBookings) {
+  let earliestOverlap = null;
+  for (const b of bookings) {
     if (start < b.end && end > b.start) {
-      return { available: false, reasonCode: 'OVERLAP', message: `Unavailable: Overlaps existing booking (${b.start}-${b.end}).` };
+      if (!earliestOverlap || b.start < earliestOverlap.start) {
+        earliestOverlap = b;
+      }
     }
+  }
+  if (earliestOverlap) {
+    return {
+      available: false,
+      reasonCode: 'OVERLAP',
+      message: `Unavailable: Overlaps existing booking (${earliestOverlap.start}-${earliestOverlap.end}).`
+    };
   }
   return { available: true, reasonCode: 'AVAILABLE', message: 'Available: Room B-304 is free.' };
 }

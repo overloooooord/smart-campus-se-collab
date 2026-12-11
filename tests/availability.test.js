@@ -30,4 +30,27 @@ describe('Smart Campus Baseline Availability', () => {
     expect(res.available).toBe(false);
     expect(res.reasonCode).toBe('NON_POSITIVE_DURATION');
   });
+
+  it('rejects negative duration (-15 min) with NON_POSITIVE_DURATION', () => {
+    const res = checkAvailability({ start: 675, end: 660, now: 540, blocked: false });
+    expect(res.available).toBe(false);
+    expect(res.reasonCode).toBe('NON_POSITIVE_DURATION');
+  });
+
+  it('rejects non-integer float/NaN inputs with INVALID_TYPE', () => {
+    expect(checkAvailability({ start: 660.5, end: 720, now: 540 }).reasonCode).toBe('INVALID_TYPE');
+    expect(checkAvailability({ start: 660, end: Number.NaN, now: 540 }).reasonCode).toBe('INVALID_TYPE');
+  });
+
+  it('preserves unsorted booking array order and finds earliest conflict in O(n)', () => {
+    const unsorted = [
+      { start: 700, end: 760 },
+      { start: 600, end: 680 }
+    ];
+    const snapshot = structuredClone(unsorted);
+    const res = checkAvailability({ start: 650, end: 720, now: 540, bookings: unsorted });
+    expect(res.available).toBe(false);
+    expect(res.message).toContain('600-680');
+    expect(unsorted).toEqual(snapshot);
+  });
 });

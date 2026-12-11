@@ -44,7 +44,7 @@
       <input id="blocked" type="checkbox" /> Mark Room B-304 as blocked
     </label>
     <button id="checkBtn" type="button">Check Availability</button>
-    <div id="result" class="status">Ready to validate interval (1–120 min cap).</div>
+    <div id="result" class="status" role="status" aria-live="polite" aria-atomic="true">Ready to validate interval (1–120 min cap).</div>
     <table>
       <thead><tr><th>Window</th><th>Minutes</th><th>Event</th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -55,9 +55,18 @@
       { start: 600, end: 660, title: 'SE Team Standup' },
       { start: 840, end: 930, title: 'Algorithms Study Group' }
     ];
-    document.getElementById('tbody').innerHTML = BOOKINGS.map(b =>
-      `<tr><td>${String(Math.floor(b.start/60)).padStart(2,'0')}:00–${String(Math.floor(b.end/60)).padStart(2,'0')}:${String(b.end%60).padStart(2,'0')}</td><td>${b.start}-${b.end}</td><td>${b.title}</td></tr>`
-    ).join('');
+    const tbody = document.getElementById('tbody');
+    BOOKINGS.forEach(b => {
+      const tr = document.createElement('tr');
+      const tdWindow = document.createElement('td');
+      tdWindow.textContent = `${String(Math.floor(b.start/60)).padStart(2,'0')}:${String(b.start%60).padStart(2,'0')}–${String(Math.floor(b.end/60)).padStart(2,'0')}:${String(b.end%60).padStart(2,'0')}`;
+      const tdMin = document.createElement('td');
+      tdMin.textContent = `${b.start}-${b.end}`;
+      const tdTitle = document.createElement('td');
+      tdTitle.textContent = b.title;
+      tr.append(tdWindow, tdMin, tdTitle);
+      tbody.appendChild(tr);
+    });
     function run() {
       const val = document.getElementById('start').value;
       const dur = Number(document.getElementById('duration').value);
