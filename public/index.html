@@ -36,15 +36,15 @@
         <input id="start" type="time" value="11:00" />
       </div>
       <div>
-        <label for="duration">Duration (minutes)</label>
-        <input id="duration" type="number" value="121" />
+        <label for="duration">Duration (minutes · 1–120 min allowed)</label>
+        <input id="duration" type="number" min="1" max="120" value="121" />
       </div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;font-weight:400;">
       <input id="blocked" type="checkbox" /> Mark Room B-304 as blocked
     </label>
     <button id="checkBtn" type="button">Check Availability</button>
-    <div id="result" class="status">Ready to validate interval.</div>
+    <div id="result" class="status">Ready to validate interval (1–120 min cap).</div>
     <table>
       <thead><tr><th>Window</th><th>Minutes</th><th>Event</th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -66,19 +66,29 @@
       const [h, m] = val.split(':').map(Number);
       const start = h * 60 + m;
       const end = start + dur;
-      if (!Number.isInteger(start) || !Number.isInteger(dur) || dur <= 0 || end > 1440) {
+      if (!Number.isInteger(start) || !Number.isInteger(dur)) {
         box.className = 'status err';
-        box.textContent = 'Invalid interval bounds.';
+        box.textContent = 'Validation error: Times must be integer minutes.';
+        return;
+      }
+      if (dur <= 0) {
+        box.className = 'status err';
+        box.textContent = 'Validation error: Duration must be greater than 0 minutes (1–120 min allowed).';
+        return;
+      }
+      if (end > 1440) {
+        box.className = 'status err';
+        box.textContent = 'Validation error: Interval must stay within 00:00–24:00 (0–1440 min).';
         return;
       }
       if (start <= 540) {
         box.className = 'status err';
-        box.textContent = 'Start time must be after current time.';
+        box.textContent = 'Validation error: Start time must be strictly after current time.';
         return;
       }
       if (dur > 120) {
         box.className = 'status err';
-        box.textContent = 'Unavailable: Invalid slot.';
+        box.textContent = `Validation error: Requested duration (${dur} min) exceeds the 120-minute maximum (1–120 min allowed).`;
         return;
       }
       if (blocked) {

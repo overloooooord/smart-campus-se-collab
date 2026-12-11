@@ -8,17 +8,28 @@ export const DEFAULT_BOOKINGS = [
 
 export function checkAvailability({ start, end, now = 540, blocked = false, bookings = DEFAULT_BOOKINGS }) {
   if (!Number.isInteger(start) || !Number.isInteger(end) || !Number.isInteger(now)) {
-    return { available: false, reasonCode: 'INVALID_TYPE', message: 'Times must be integer minutes.' };
+    return { available: false, reasonCode: 'INVALID_TYPE', message: 'Validation error: Times must be integer minutes.' };
   }
-  if (start < 0 || end > 1440 || start >= end) {
-    return { available: false, reasonCode: 'INVALID_RANGE', message: 'Invalid interval bounds.' };
+  const duration = end - start;
+  if (duration <= 0) {
+    return {
+      available: false,
+      reasonCode: 'NON_POSITIVE_DURATION',
+      message: 'Validation error: Duration must be greater than 0 minutes (1–120 min allowed).'
+    };
+  }
+  if (start < 0 || end > 1440) {
+    return { available: false, reasonCode: 'INVALID_RANGE', message: 'Validation error: Interval must stay within 00:00–24:00 (0–1440 min).' };
   }
   if (start <= now) {
-    return { available: false, reasonCode: 'PAST_TIME', message: 'Start time must be after current time.' };
+    return { available: false, reasonCode: 'PAST_TIME', message: 'Validation error: Start time must be strictly after current time.' };
   }
-  // Issue #1 baseline gap: generic feedback without stating the 1..120 minute cap clearly
-  if (end - start > 120) {
-    return { available: false, reasonCode: 'MAX_DURATION', message: 'Unavailable: Invalid slot.' };
+  if (duration > 120) {
+    return {
+      available: false,
+      reasonCode: 'MAX_DURATION',
+      message: `Validation error: Requested duration (${duration} min) exceeds the 120-minute maximum (1–120 min allowed).`
+    };
   }
   if (blocked) {
     return { available: false, reasonCode: 'ROOM_BLOCKED', message: 'Unavailable: Room B-304 is blocked.' };
